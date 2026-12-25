@@ -5,6 +5,10 @@
 
 ## 始め方
 
+**すぐ遊ぶ：** https://lumiere2110.github.io/Camvus/
+
+自分のパソコンで動かす場合は次のとおりです。
+
 `start.bat` をダブルクリックすると、ブラウザで開きます（[Node.js](https://nodejs.org/) が必要です。追加のインストールはありません）。
 コマンドなら `npm start` のあと http://localhost:8773/ を開きます。
 
