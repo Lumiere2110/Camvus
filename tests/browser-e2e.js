@@ -1,0 +1,39 @@
+// Camvus の動作テスト（ブラウザの中で動かす）。本物のキー・マウスのイベントを送って結果を確かめる
+(async () => {
+  const g = camvus, out = [], sleep = async ms => { for (let i = 0; i < ms / 16.7; i++) { g.frame(1 / 60); if (i % 6 === 5) await new Promise(r => setTimeout(r)); } await new Promise(r => setTimeout(r, 20)); } /* 裏の画面では描画が間引かれるので、自分でコマを進める */, ok = (n, v, x = '') => out.push((v ? 'OK ' : 'NG ') + n + (v ? '' : ' ' + JSON.stringify(x)));
+  const key = (code, k = code) => { for (const t of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(t, { code, key: k, bubbles: true })); };
+  const click = (button, hold = 0) => { const v = document.querySelector('#view'), o = { button, clientX: 640, clientY: 380, bubbles: true }; v.dispatchEvent(new MouseEvent('mousedown', o)); v.dispatchEvent(new MouseEvent('mouseup', o)); };
+  if (!g.started) g.begin(); g.drag = true; document.querySelector('#resume').hidden = true; g.ui.closeAll();
+  await g.addPage(); await sleep(200); ok('新しいページ', g.objects.map.size === 0 && g.index.length >= 2);
+  const P = g.player, look = (p, yaw, pitch) => { P.p.set(...p); P.v.set(0, 0, 0); P.yaw = yaw; P.pitch = pitch; P.fly = false; }, count = () => [...g.voxels.chunks.values()].reduce((a, c) => a + c.count, 0);
+  look([.5, 0, 5], 0, -.6); await sleep(100); g.hotbar[0] = { k: 'block', t: 'wood', c: '#c98f5e' }; key('Digit1'); click(2); ok('ブロックを置く', count() === 1, count()); click(2); ok('重ねて置く', count() === 2, count()); click(0); ok('ブロックを消す', count() === 1, count()); key('KeyZ'); ok('もどす', count() === 2, count()); key('KeyZ'); key('KeyZ'); ok('全部もどす', count() === 0, count()); key('KeyY'); ok('やり直す', count() === 1, count());
+  // 歩き・当たり判定
+  look([.5, 0, 6], 0, 0); g.voxels.set(0, 0, 2, 1); g.voxels.set(0, 1, 2, 1); P.keys.add('KeyW'); await sleep(1500); P.keys.clear(); ok('壁で止まる', P.p.z > 3.2 && P.p.z < 3.5, P.p.toArray()); P.keys.add('Space'); await sleep(200); const jy = P.p.y; P.keys.clear(); await sleep(900); ok('ジャンプして着地', jy > .4 && P.p.y === 0, [jy, P.p.y]);
+  key('Space', ' '); key('Space', ' '); ok('2回押しで飛ぶ', P.fly); key('Space', ' '); await sleep(350); P.fly = false;
+  // かざり・文字・キャンバス
+  look([10.5, 0, 5], 0, -.6); await sleep(60); g.hotbar[1] = { k: 'deco', shape: 'tree', c: '#46a758' }; key('Digit2'); click(2); ok('かざりを置く', g.objects.map.size === 1); click(0); ok('かざりを消す', g.objects.map.size === 0); key('KeyZ'); ok('消したかざりをもどす', g.objects.map.size === 1);
+  look([20.5, 0, 5], 0, -.6); await sleep(60); g.hotbar[2] = { k: 'text', style: 'solid', c: '#1f2a44', bg: '#ffffff', font: 'gothic', size: .8 }; key('Digit3'); click(2); ok('文字の画面', g.ui.busy); document.querySelector('.sheet textarea').value = 'こんにちは'; document.querySelector('.sheet footer .primary').click(); let o = [...g.objects.map.values()].at(-1); ok('文字を置く', o.o.text === 'こんにちは' && !g.ui.busy && Math.abs(o.box.min.y) < .1, [o.o, o.box.min.y]);
+  look([30.5, 0, 5], 0, -.35); await sleep(60); g.hotbar[3] = { k: 'canvas', w: 3, h: 2.25, c: '#8d5a3b', bg: '#ffffff', frame: true }; key('Digit4'); click(2); o = [...g.objects.map.values()].at(-1); ok('キャンバスを置く', o.o.type === 'canvas'); look([o.o.p[0], 0, o.o.p[2] + 3], 0, 0); await sleep(100);
+  g.hotbar[4] = { k: 'pen', c: '#e5484d', w: .1 }; key('Digit5'); g.tools.hold.left = true; await sleep(60); for (let i = 0; i < 10; i++) { P.yaw -= .02; await sleep(20); } g.tools.hold.left = false; await sleep(60); ok('3Dの中でキャンバスに描く', !!o.o.img && o.o.img.length > 500 && !g.history.cur); const before = o.o.img; key('KeyZ'); ok('描いた線をもどす', g.objects.get(o.o.id).img !== before);
+  key('Digit4'); click(2); await sleep(50); const pc = document.querySelector('.paint-canvas'); ok('お絵かき画面', !!pc); if (pc) { const r = pc.getBoundingClientRect(); pc.setPointerCapture = () => {}; const ev = (t, x, y) => pc.dispatchEvent(new PointerEvent(t, { pointerId: 1, clientX: r.left + r.width * x, clientY: r.top + r.height * y, bubbles: true })); ev('pointerdown', .2, .2); ev('pointermove', .8, .8); ev('pointerup', .8, .8); [...document.querySelectorAll('.paint button')].find(b => b.textContent === '完成').click(); await sleep(150); ok('絵を保存', g.objects.get(o.o.id).img?.length > 500); }
+  // 空中の線
+  look([40.5, 0, 5], 0, .3); key('Digit5'); g.tools.hold.left = true; for (let i = 0; i < 12; i++) { P.yaw += .05; await sleep(20); } g.tools.hold.left = false; await sleep(50); o = [...g.objects.map.values()].at(-1); ok('空中に線をかく', o.o.type === 'stroke' && o.o.pts.length > 15, o.o.pts?.length);
+  // 範囲
+  look([50.5, 0, 5], 0, -.6); await sleep(60); g.hotbar[5] = { k: 'range' }; key('Digit6'); g.tools.a = [50, 0, 0]; g.tools.b = [54, 3, 4]; const c0 = count(); g.tools.rangeDo('shell', { t: 'brick', c: '#e5484d' }); ok('範囲を囲む', count() - c0 === 5 * 4 * 5 - 3 * 2 * 3, count() - c0); g.tools.a = [50, 0, 0]; g.tools.b = [54, 3, 4]; g.tools.rangeDo('copy'); g.tools.rotate(); g.tools.paste([70, 0, 0]); ok('コピーして貼る', count() - c0 === 2 * 82, count() - c0); g.tools.clip = null; key('KeyZ'); key('KeyZ'); ok('範囲をもどす', count() === c0);
+  // つかむ
+  o = [...g.objects.map.values()].find(r => r.o.type === 'deco'); const p0 = [...o.o.p]; g.tools.grab(o.o.id); look([60.5, 0, 5], 0, -.6); await sleep(80); click(2); ok('つかんで動かす', Math.abs(g.objects.get(o.o.id).p[0] - p0[0]) > 20 && !g.tools.grabbed); key('KeyZ'); ok('動かしたのをもどす', Math.abs(g.objects.get(o.o.id).p[0] - p0[0]) < .01);
+  // プログラム
+  const prog = async (code, wait = 300) => { const q = g.objects.add({ type: 'program', p: [100.5, .5, .5], code }), logs = [], errs = []; g.runner.onLog = (i, s, e) => (e ? errs : logs).push(s); g.runner.run(q.id); await sleep(wait); return { q, logs, errs }; };
+  const { SAMPLES } = await import('/js/samples.js'); for (const [n, code] of SAMPLES) { const b0 = count(), n0 = g.objects.map.size, r = await prog(code, 500); if (n === 'クリックで音がなる') { g.runner.click(r.q.id); await sleep(60); ok('クリックに反応', g.ui.bubbles.size > 0); } ok(`見本「${n}」`, !r.errs.length, r.errs); g.runner.revert(r.q.id); ok(`　元に戻る`, count() === b0 && g.objects.map.size === n0 + 1, [count() - b0, g.objects.map.size - n0]); g.objects.remove(r.q.id); }
+  let r = await prog('while true do end', 400); const f0 = g.t; await sleep(300); ok('終わらないループでも画面が動く', g.t - f0 > .1 && g.runner.running(r.q.id), g.t - f0); g.runner.stop(r.q.id); g.objects.remove(r.q.id);
+  r = await prog('print(1)\nblock(1,0,0,"へんな色")'); ok('エラーに行番号', /2行目/.test(r.errs[0]), r.errs); g.objects.remove(r.q.id);
+  r = await prog('fill(1,0,1, 20,10,20, "red", "brick") print(getBlock(3,3,3)) warp(0,5,0)'); ok('命令：fill / getBlock', r.logs[0] === '#e5484d', [r.logs, r.errs]); g.runner.revert(r.q.id); g.objects.remove(r.q.id);
+  r = await prog('local n=0 onMessage("a", function(v) n+=v print(n) end) wait(0.05) send("a", 5) send("a", 2)'); ok('合図を送る', r.logs.join() === '5,7', [r.logs, r.errs]); g.runner.stop(r.q.id); g.objects.remove(r.q.id);
+  // 保存と読み直し
+  const cnt = count(), objs = g.objects.map.size, here = g.page.id, first = g.index[0].id; await g.save(true); await g.travel(first); await g.travel(here); ok('保存して開き直す', count() === cnt && g.objects.map.size === objs, [count(), cnt, g.objects.map.size, objs]);
+  const st = await import('/js/store.js'), l = st.parseFile(await st.makeFile([g.collect()]).text()); ok('書き出し→読みこみ', l.length === 1 && l[0].id !== here && l[0].objs.length === objs);
+  // 画面が開くか
+  for (const [n, f] of [['ふでばこ', () => g.ui.inventory()], ['メニュー', () => g.ui.menu()], ['使い方', () => g.ui.menu('help')], ['このページ', () => g.ui.menu('page')], ['設定', () => g.ui.menu('set')], ['物の設定', () => g.ui.props([...g.objects.map.keys()][0])]]) { f(); ok('画面：' + n, g.ui.busy); if (n === 'ふでばこ') for (const b of document.querySelectorAll('.tab')) b.click(); g.ui.closeAll(); }
+  await g.removePage(here); ok('ページを消す', !g.index.some(p => p.id === here));
+  return { ng: out.filter(x => x.startsWith('NG')), ok: out.filter(x => x.startsWith('OK')).length };
+})()

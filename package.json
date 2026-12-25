@@ -1,0 +1,8 @@
+{
+  "name": "camvus",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "3Dのノートに、ブロック・絵・文字・プログラム・かざりを自由に置ける創作ワールド",
+  "scripts": { "start": "node server.js", "test": "node --test tests/" }
+}

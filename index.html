@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="description" content="3Dのノートに、ブロック・絵・文字・プログラム・かざりを自由に置ける創作ワールド">
+<title>Camvus</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9v14l-13 7L3 23V9z' fill='%23f7f8f8' stroke='%231f2a44' stroke-width='2'/%3E%3Cpath d='m3 9 13 7 13-7M16 16v14' fill='none' stroke='%231f2a44' stroke-width='2'/%3E%3Cpath d='m6 15 7 4M6 19l7 4' stroke='%233b82d6' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="3Dの世界"></canvas>
+<div id="hud">
+  <div id="cross"></div>
+  <div id="bubbles"></div>
+  <div id="top"><button id="b-menu">メニュー</button></div>
+  <div id="bottom"><div id="hint"></div><div class="tray"><div id="hotbar"></div><button id="b-bag" title="Eキー">ふでばこ</button></div><div id="item-name"></div></div>
+  <div id="stick"><i></i></div>
+  <div id="pad"><button id="t-undo">もどす</button><button id="t-edit">設定</button><button id="t-down">下へ</button><button id="t-jump">ジャンプ</button><button id="t-del">消す</button><button id="t-put">置く</button></div>
+</div>
+<div id="resume" hidden>クリックして続ける</div>
+<div id="panels"></div>
+<div id="toast" role="status"></div>
+<div id="loading">ノートを開いています…</div>
+<div id="start" hidden><h1>Camvus</h1><p>3Dのノートに、ブロックも、絵も、文字も、プログラムも。</p><button>ノートを開く</button></div>
+<noscript>Camvus を使うには JavaScript を有効にしてください。</noscript>
+<script type="module" src="js/main.js"></script>
+<div id="repo-name-badge" aria-hidden="true" style="position:fixed;left:6px;bottom:4px;z-index:2147483647;font:11px/1.2 system-ui,sans-serif;color:#888;opacity:.7;pointer-events:none;user-select:none;letter-spacing:.02em">Camvus</div>
+</body>
+</html>

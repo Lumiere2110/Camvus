@@ -1,0 +1,7 @@
+@echo off
+chcp 65001 >nul
+title Camvus
+cd /d "%~dp0"
+where node >nul 2>nul || (echo Node.js が必要です: https://nodejs.org/ & pause & exit /b 1)
+node server.js --open
+pause
